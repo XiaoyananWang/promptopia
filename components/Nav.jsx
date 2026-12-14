@@ -12,19 +12,19 @@ import { signIn, signOut, useSession, getProviders } from "next-auth/react";
 
 const Nav = () => {
   // The navbar needs to know if the user is logged in or not to know which buttons to show
-  const isUserLoggedIn = true;
+  const { data: session } = useSession();
 
   // Initialize getProviders for allowing users to signin with next-auth
   const [providers, setProviders] = useState(null);
   // Set the providers using useEffect hook that has a callback function that only runs at the start
   useEffect(() => {
-    const setProviders = async () => {
+    const fetchProviders = async () => {
       const response = await getProviders();
       //set the providers after receive the response
       setProviders(response);
     };
     //need to call the setProviders()
-    setProviders();
+    fetchProviders();
   }, []);
 
   // The useState to open the mobile navbar
@@ -56,7 +56,7 @@ const Nav = () => {
       sm:flex hidden means, by default, all the content will be hidden, but when the viewport width reaches sm or largerm the <div> will become a flex container, and be displayed.*/}
       <div className="sm:flex hidden">
         {/* We need to know whether a use is logged in or not, so that we know which buttons to show */}
-        {isUserLoggedIn ? (
+        {session?.user ? (
           // Normally the gap is 3, if the screen size is md (medium) then the gap becomes 5
           <div className="flex gap-3 md:gap-5">
             <Link href="/create-prompt" className="black_btn">
@@ -74,10 +74,10 @@ const Nav = () => {
             <Link href="/profile">
               {/* Render a source of a real user image */}
               <Image
-                src="/assets/images/logo.svg"
+                src={session?.user.image || "/assets/images/logo.svg"}
                 width={37}
                 height={37}
-                className="round-full"
+                className="rounded-full"
                 alt="profile"
               />
             </Link>
@@ -88,19 +88,18 @@ const Nav = () => {
             {/* To be able to let the user sign in with next-auth, we have to have access to the providers, so need to initiallize getProviders */}
             {/* Check if we have access to providers, if we do, we use the map to get each provider in the providers, and for each provider we provide a button */}
             {providers &&
-              Object.values(providers).map((provider) => {
-                <button
-                  type="button"
-                  key={provider.name}
-                  // The onClick function will be a call back function that calls the signIn function and pass in the provider's id
-                  onClick={() => {
-                    signIn(provider.id);
-                  }}
-                  className="black_btn"
-                >
-                  Sign In
-                </button>;
-              })}
+              Object.values(providers).map((provider) => (
+              <button
+                type="button"
+                key={provider.name}
+                onClick={() => {
+                  signIn(provider.id);
+                }}
+                className="black_btn"
+              >
+                Sign In
+              </button>
+            ))}
           </>
         )}
       </div>
@@ -108,14 +107,14 @@ const Nav = () => {
       {/* Mobile Navigation */}
       {/* sm:hidden flex relative means by default, the content is flex relative, but if the viewport is sm or larger, it will be hidden */}
       <div className="sm:hidden flex relative">
-        {isUserLoggedIn ? (
+        {session?.user ? (
           // If the user logged in, render the profile icon
           <div className="flex">
             <Image
-              src="/assets/images/logo.svg"
+              src={session?.user.image || "/assets/images/logo.svg"}
               width={37}
               height={37}
-              className="round-full"
+              className="rounded-full"
               alt="profile"
               // This onClick will open the dropdown for the mobile navigation
               // When setToggleDropdown to its opposite, don't change react state using the previous version, i.e. !toggleDropdown, because it might lead to an unexpected behavior
@@ -166,20 +165,19 @@ const Nav = () => {
           </div>
         ) : (
           <>
-            {providers &&
-              Object.values(providers).map((provider) => {
-                <button
-                  type="button"
-                  key={provider.name}
-                  // The onClick function will be a call back function that calls the signIn function and pass in the provider's id
-                  onClick={() => {
-                    signIn(provider.id);
-                  }}
-                  className="black_btn"
-                >
-                  Sign In
-                </button>;
-              })}
+          {providers &&
+            Object.values(providers).map((provider) => (
+              <button
+                type="button"
+                key={provider.name}
+                onClick={() => {
+                  signIn(provider.id);
+                }}
+                className="black_btn"
+              >
+                Sign In
+              </button>
+            ))}
           </>
         )}
       </div>
