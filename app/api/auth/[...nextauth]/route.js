@@ -2,6 +2,8 @@
 // Within here, we can set up the providers such as Google Authentication
 import NextAuth from "next-auth/next";
 import GoogleProvider from "next-auth/providers/google";
+import User from "@models/user";
+import { connectToDB } from "@utils/database";
 
 // To handle authentication, create a handler which all the NextAuth() and provide the options object
 const handler = NextAuth({
@@ -15,21 +17,42 @@ const handler = NextAuth({
     }),
   ],
   // have to get the user to sign in first to get the session
-  async session({ session }) {
-    return session;
-  },
-  async signIn({ profile }) {
-    try{
-      return true;
-        // every Next.js route is a serverless route
-        // serverless -> lambda function, opens up only when it gets called, every time it gets called it need to spin up the server and make a connection to the database.
-        // This is great because we do not need to keep our server running constantly. But we do have to actually make a connection to the database
-    } catch (error){
-      console.log("Error checking if user exists: ", error.message);
-      return false;
-    }
-  },
-});
+  callbacks: {
+    async session({ session }) {
+      // store the user id from MongoDB to session
+      await connectToDB();
+      // store the user id from MongoDB to session
+      const sessionUser = await User.findOne({ email: session.user.email });
+      if (sessionUser) {
+        session.user.id = sessionUser._id.toString();
+      }
+
+      return session;
+    },
+    async signIn({ account, profile, user, credentials }) {
+      try {
+        await connectToDB();
+
+        // check if user already exists
+        const userExists = await User.findOne({ email: profile.email });
+
+        // if not, create a new document and save user in MongoDB
+        if (!userExists) {
+          await User.create({
+            email: profile.email,
+            username: profile.name.replace(/\s/g, "").toLowerCase(),
+            image: profile.picture,
+          });
+        }
+
+        return true
+      } catch (error) {
+        console.log("Error checking if user exists: ", error.message);
+        return false
+      }
+    },
+  }
+})
 
 // This is not something we usually do, usually we are going to do everything as either a GET or POST, but for next authentication this is how we have to do it and how it's explained in the offcial doc.
 export { handler as GET, handler as POST };
