@@ -39,7 +39,9 @@ const Feed = () => {
   }, []);
 
   const filterPrompts = (searchtext) => {
-    const regex = new RegExp(searchtext, "i"); // 'i' flag for case-insensitive search
+    // escape regex special characters so "c++" or "(" are searched as plain text
+    const safeText = searchtext.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(safeText, "i"); // 'i' flag for case-insensitive search
     return allPosts.filter(
       (item) =>
         regex.test(item.creator.username) ||
@@ -62,6 +64,7 @@ const Feed = () => {
   };
 
   const handleTagClick = (tagName) => {
+    clearTimeout(searchTimeout);
     setSearchText(tagName);
 
     const searchResult = filterPrompts(tagName);
@@ -70,7 +73,7 @@ const Feed = () => {
 
   return (
     <section className='feed'>
-      <form className='relative w-full flex-center'>
+      <form className='relative w-full flex-center' onSubmit={(e) => e.preventDefault()}>
         <input
           type='text'
           placeholder='Search for a tag or a username'
